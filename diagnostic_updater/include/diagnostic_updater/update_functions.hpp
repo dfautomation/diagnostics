@@ -199,21 +199,16 @@ public:
       stat.summary(0, "Desired frequency met");
     }
 
-    stat.addf("Events in window", "%d", events);
-    stat.addf("Events since startup", "%d", count_);
-    stat.addf("Duration of window (s)", "%f", window);
-    stat.addf("Actual frequency (Hz)", "%f", freq);
+    // Two compact entries: event counts and the measured frequency against the acceptable range.
+    stat.addf("Events", "%d over %gs | %d since startup", events, window, count_);
     if (*params_.min_freq_ == *params_.max_freq_) {
-      stat.addf("Target frequency (Hz)", "%f", *params_.min_freq_);
-    }
-    if (*params_.min_freq_ > 0) {
       stat.addf(
-        "Minimum acceptable frequency (Hz)", "%f",
-        *params_.min_freq_ * (1 - params_.tolerance_));
-    }
-    if (std::isfinite(*params_.max_freq_)) {
+        "Frequency (Hz)", "%g (%g~%g%%)", freq, *params_.min_freq_,
+        params_.tolerance_ * 100);
+    } else {
       stat.addf(
-        "Maximum acceptable frequency (Hz)", "%f",
+        "Frequency (Hz)", "%g (%g-%g)", freq,
+        *params_.min_freq_ * (1 - params_.tolerance_),
         *params_.max_freq_ * (1 + params_.tolerance_));
     }
   }
@@ -377,17 +372,13 @@ public:
       }
     }
 
-    stat.addf("Earliest timestamp delay:", "%f", min_delta_);
-    stat.addf("Latest timestamp delay:", "%f", max_delta_);
+    // Two compact entries: delay range and late / early / zero counts.
     stat.addf(
-      "Earliest acceptable timestamp delay:", "%f",
-      params_.min_acceptable_);
+      "Timestamp delay - Earliest | Latest | Acceptable", "%g | %g | %g-%g",
+      min_delta_, max_delta_, params_.min_acceptable_, params_.max_acceptable_);
     stat.addf(
-      "Latest acceptable timestamp delay:", "%f",
-      params_.max_acceptable_);
-    stat.add("Late diagnostic update count:", late_count_);
-    stat.add("Early diagnostic update count:", early_count_);
-    stat.add("Zero seen diagnostic update count:", zero_count_);
+      "Late | Early | Zero Seen count", "%i | %i | %i",
+      late_count_, early_count_, zero_count_);
 
     deltas_valid_ = false;
     min_delta_ = 0;

@@ -128,23 +128,23 @@ class FrequencyStatus(DiagnosticTask):
             else:
                 stat.summary(DiagnosticStatus.OK, 'Desired frequency met')
 
-            stat.add('Events in window', '%d' % events)
-            stat.add('Events since startup', '%d' % self.count)
-            stat.add('Duration of window (s)', '%f' % window)
-            stat.add('Actual frequency (Hz)', '%f' % freq)
+            # Two compact entries: event counts and the measured frequency
+            # against the acceptable range.
+            stat.add('Events', '%d over %gs | %d since startup' % (
+                events, window, self.count))
             if ('max' in self.params.freq_bound and
                 self.params.freq_bound['min'] ==
                self.params.freq_bound['max']):
-                stat.add('Target frequency (Hz)', '%f' %
-                         self.params.freq_bound['min'])
-            if self.params.freq_bound['min'] > 0:
-                stat.add('Minimum acceptable frequency (Hz)', '%f'
-                         % (self.params.freq_bound['min'] *
-                            (1 - self.params.tolerance)))
-            if 'max' in self.params.freq_bound:
-                stat.add('Maximum acceptable frequency (Hz)', '%f'
-                         % (self.params.freq_bound['max'] *
-                            (1 + self.params.tolerance)))
+                stat.add('Frequency (Hz)', '%g (%g~%g%%)' % (
+                    freq, self.params.freq_bound['min'],
+                    self.params.tolerance * 100))
+            else:
+                stat.add('Frequency (Hz)', '%g (%g-%g)' % (
+                    freq,
+                    self.params.freq_bound['min'] *
+                    (1 - self.params.tolerance),
+                    self.params.freq_bound.get('max', float('Inf')) *
+                    (1 + self.params.tolerance)))
 
         return stat
 
@@ -233,16 +233,14 @@ class TimeStampStatus(DiagnosticTask):
                                  'Zero timestamp seen.')
                     self.zero_count += 1
 
-            stat.add('Earliest timestamp delay:', '%f' % self.min_delta)
-            stat.add('Latest timestamp delay:', '%f' % self.max_delta)
-            stat.add('Earliest acceptable timestamp delay:', '%f' %
-                     self.params.min_acceptable)
-            stat.add('Latest acceptable timestamp delay:', '%f' %
-                     self.params.max_acceptable)
-            stat.add('Late diagnostic update count:', '%i' % self.late_count)
-            stat.add('Early diagnostic update count:', '%i' % self.early_count)
-            stat.add('Zero seen diagnostic update count:', '%i' %
-                     self.zero_count)
+            # Two compact entries: delay range and late / early / zero counts.
+            stat.add('Timestamp delay - Earliest | Latest | Acceptable',
+                     '%g | %g | %g-%g' % (
+                         self.min_delta, self.max_delta,
+                         self.params.min_acceptable,
+                         self.params.max_acceptable))
+            stat.add('Late | Early | Zero Seen count', '%i | %i | %i' % (
+                self.late_count, self.early_count, self.zero_count))
 
             self.deltas_valid = False
             self.min_delta = 0

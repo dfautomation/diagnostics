@@ -143,6 +143,25 @@ class TestDiagnosticStatusWrapper(unittest.TestCase):
         self.assertEqual('FrequencyStatus', fs.getName(),
                          'Name should be Frequency Status')
 
+        # Compact entries: 'Events' and 'Frequency (Hz)' with the
+        # acceptable range (min * (1 - tolerance) - max * (1 + tolerance)).
+        self.assertEqual(['Events', 'Frequency (Hz)'],
+                         [v.key for v in stat[1].values])
+        self.assertIn(' since startup', stat[1].values[0].value)
+        self.assertIn(' (5-30)', stat[1].values[1].value)
+
+        # min == max: target and tolerance in percent
+        fs2 = FrequencyStatus(FrequencyStatusParam({'min': 10, 'max': 10}, 0.1, 2))
+        fs2.tick()
+        stat2 = fs2.run(DiagnosticStatusWrapper())
+        self.assertIn(' (10~10%)', stat2.values[1].value)
+
+        # no max: open upper bound
+        fs3 = FrequencyStatus(FrequencyStatusParam({'min': 10}, 0.1, 2))
+        fs3.tick()
+        stat3 = fs3.run(DiagnosticStatusWrapper())
+        self.assertIn(' (9-inf)', stat3.values[1].value)
+
     def testTimeStampStatus(self):
         ts = TimeStampStatus()
 
@@ -176,6 +195,14 @@ class TestDiagnosticStatusWrapper(unittest.TestCase):
                          'Name should not be set by TimeStapmStatus')
         self.assertEqual('Timestamp Status', ts.getName(),
                          'Name should be Timestamp Status')
+
+        # Compact entries
+        self.assertEqual(['Timestamp delay - Earliest | Latest | Acceptable',
+                          'Late | Early | Zero Seen count'],
+                         [v.key for v in stat[4].values])
+        self.assertTrue(stat[4].values[0].value.endswith(' | -1-5'),
+                        stat[4].values[0].value)
+        self.assertEqual('1 | 1 | 0', stat[4].values[1].value)
 
 
 @pytest.mark.launch_test

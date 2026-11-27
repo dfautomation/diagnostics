@@ -280,6 +280,26 @@ TEST(DiagnosticUpdater, testFrequencyStatus) {
     "Name should not be set by FrequencyStatus";
   EXPECT_STREQ("Frequency Status", fs.getName().c_str()) <<
     "Name should be \"Frequency Status\"";
+
+  // Compact entries: "Events" and "Frequency (Hz)" with the acceptable range
+  // (min * (1 - tolerance) - max * (1 + tolerance) = 5-30).
+  ASSERT_EQ(2u, stat[1].values.size());
+  EXPECT_STREQ("Events", stat[1].values[0].key.c_str());
+  EXPECT_NE(std::string::npos, stat[1].values[0].value.find(" since startup"));
+  EXPECT_STREQ("Frequency (Hz)", stat[1].values[1].key.c_str());
+  EXPECT_NE(std::string::npos, stat[1].values[1].value.find(" (5-30)")) <<
+    stat[1].values[1].value;
+
+  // min == max: target and tolerance in percent
+  double targetFreq = 10;
+  diagnostic_updater::FrequencyStatus fs2(
+    diagnostic_updater::FrequencyStatusParam(&targetFreq, &targetFreq, 0.1, 2));
+  diagnostic_updater::DiagnosticStatusWrapper stat2;
+  fs2.tick();
+  fs2.run(stat2);
+  ASSERT_EQ(2u, stat2.values.size());
+  EXPECT_NE(std::string::npos, stat2.values[1].value.find(" (10~10%)")) <<
+    stat2.values[1].value;
 }
 
 TEST(DiagnosticUpdater, testTimeStampStatus) {
@@ -306,4 +326,14 @@ TEST(DiagnosticUpdater, testTimeStampStatus) {
     "Name should not be set by TimeStapmStatus";
   EXPECT_STREQ("Timestamp Status", ts.getName().c_str()) <<
     "Name should be \"Timestamp Status\"";
+
+  // Compact entries
+  ASSERT_EQ(2u, stat[4].values.size());
+  EXPECT_STREQ(
+    "Timestamp delay - Earliest | Latest | Acceptable",
+    stat[4].values[0].key.c_str());
+  EXPECT_NE(std::string::npos, stat[4].values[0].value.find(" | -1-5")) <<
+    stat[4].values[0].value;
+  EXPECT_STREQ("Late | Early | Zero Seen count", stat[4].values[1].key.c_str());
+  EXPECT_STREQ("1 | 1 | 0", stat[4].values[1].value.c_str());
 }
